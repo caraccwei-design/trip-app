@@ -115,11 +115,11 @@ function setStatus(t, err) {
   s.className = err ? 'err' : '';
 }
 
-async function sync() {
+async function sync(silent) {
   if (!cfg || syncing) return;
   if (!navigator.onLine) { setStatus('离线：改动已保存在本机，联网后自动同步'); return; }
   syncing = true;
-  setStatus('同步中…');
+  if (silent !== true) setStatus('同步中…');
   try {
     for (let i = 0; i < 4; i++) {
       const r = await api(FILE);
@@ -226,7 +226,7 @@ function render() {
   tools.className = 'tools';
   const b1 = document.createElement('button');
   b1.textContent = '立即同步';
-  b1.onclick = sync;
+  b1.onclick = () => sync();
   const b2 = document.createElement('button');
   b2.textContent = '复制备份';
   b2.onclick = async () => {
@@ -268,8 +268,10 @@ function init() {
   };
   render();
   sync();
-  window.addEventListener('online', sync);
+  window.addEventListener('online', () => sync());
+  window.addEventListener('focus', () => sync(true));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  setInterval(() => { if (!document.hidden) sync(true); }, 30000);
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
