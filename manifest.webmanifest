@@ -1,0 +1,9 @@
+{
+  "name": "旅行",
+  "short_name": "旅行",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f2f7",
+  "theme_color": "#f2f2f7"
+}

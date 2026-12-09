@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旅行">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<title>旅行</title>
+<style>
+  :root{--bg:#f2f2f7;--card:#fff;--blue:#0a84ff;--red:#ff3b30;--gray:#8e8e93}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,sans-serif;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);color:#111}
+  header{position:sticky;top:0;background:var(--bg);padding:12px 16px 8px;z-index:2}
+  h1{font-size:24px;margin:0}
+  #status{font-size:13px;color:var(--gray);margin-top:2px}
+  #status.err{color:var(--red)}
+  main{padding:0 16px 120px}
+  .card{background:var(--card);border-radius:12px;margin:8px 0;padding:12px;display:flex;gap:10px;align-items:flex-start}
+  .card.done .t{color:var(--gray);text-decoration:line-through}
+  .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--blue);flex:none;background:#fff;padding:0}
+  .done .chk{background:var(--blue)}
+  .body{flex:1;min-width:0}
+  .t{font-size:16px;word-break:break-word}
+  .meta{font-size:12px;color:var(--gray);margin-top:2px}
+  .meta .over{color:var(--red);font-weight:600}
+  .acts{display:flex;gap:12px;margin-top:6px}
+  .acts a,.acts button{font-size:13px;color:var(--blue);background:none;border:0;padding:0;text-decoration:none}
+  .acts .del{color:var(--red)}
+  form{position:fixed;left:0;right:0;bottom:0;background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #ddd}
+  .row{display:flex;gap:8px;margin-top:6px}
+  input,select{font-size:16px;padding:8px;border:1px solid #ccc;border-radius:8px;background:#fff;min-width:0}
+  #txt{width:100%}
+  .row input[type=date]{flex:1}.row select{flex:1}
+  .row button{padding:8px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;font-size:16px}
+  .empty{text-align:center;color:var(--gray);padding:40px 0}
+  .tools{display:flex;gap:16px;padding:16px 0;font-size:13px}
+  .tools button{background:none;border:0;color:var(--blue);padding:0;font-size:13px}
+  #setup{padding:24px 16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>待办</h1>
+  <div id="status">-</div>
+</header>
+<main id="main"></main>
+<form id="f" hidden>
+  <input id="txt" placeholder="新增待办，例如：确认护照有效期" autocomplete="off">
+  <div class="row">
+    <select id="owner"></select>
+    <input id="due" type="date">
+    <button type="submit">添加</button>
+  </div>
+</form>
+<div id="setup" hidden>
+  <h2>还没有配置</h2>
+  <p>请打开对方发给你的专属链接来完成配置。链接打开后会自动保存，不需要登录任何账号。</p>
+</div>
+
+<script>
+const LS_CFG = 'trip.cfg', LS_DATA = 'trip.data', FILE = 'data.json';
+const $ = (id) => document.getElementById(id);
+let cfg = null;
+let data = { items: [] };
+let sha = null;
+let syncing = false, dirty = false, timer = null;
+
+function loadCfg() {
+  const h = location.hash;
+  if (h.startsWith('#c=')) {
+    try {
+      const c = JSON.parse(decodeURIComponent(escape(atob(h.slice(3)))));
+      if (c.t && c.r && c.n) localStorage.setItem(LS_CFG, JSON.stringify(c));
+    } catch (e) {}
+    history.replaceState(null, '', location.pathname);
+  }
+  try { cfg = JSON.parse(localStorage.getItem(LS_CFG)); } catch (e) { cfg = null; }
+  try { data = JSON.parse(localStorage.getItem(LS_DATA)) || { items: [] }; } catch (e) { data = { items: [] }; }
+}
+
+const b64enc = (s) => btoa(unescape(encodeURIComponent(s)));
+const b64dec = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+
+function api(path, opts) {
+  const h = { Authorization: 'Bearer ' + cfg.t, Accept: 'application/vnd.github+json' };
+  if (opts && opts.body) h['Content-Type'] = 'application/json';
+  return fetch('https://api.github.com/repos/' + cfg.r + '/contents/' + path, Object.assign({ cache: 'no-store' }, opts, { headers: h }));
+}
+
+function merge(a, b) {
+  const m = new Map();
+  for (const it of [].concat(a.items || [], b.items || [])) {
+    const cur = m.get(it.id);
+    if (!cur || it.u > cur.u) m.set(it.id, it);
+  }
+  return { items: Array.from(m.values()).sort((x, y) => x.c - y.c) };
+}
+const ser = (d) => JSON.stringify(d.items.slice().sort((x, y) => (x.id < y.id ? -1 : 1)));
+
+function setStatus(t, err) {
+  const s = $('status');
+  s.textContent = t;
+  s.className = err ? 'err' : '';
+}
+
+async function sync() {
+  if (!cfg || syncing) return;
+  if (!navigator.onLine) { setStatus('离线：改动已保存在本机，联网后自动同步'); return; }
+  syncing = true;
+  setStatus('同步中…');
+  try {
+    for (let i = 0; i < 4; i++) {
+      const r = await api(FILE);
+      let remote = { items: [] };
+      sha = null;
+      if (r.status === 404) {
+        // 文件尚未创建
+      } else if (r.ok) {
+        const j = await r.json();
+        sha = j.sha;
+        try { remote = JSON.parse(b64dec(j.content)); } catch (e) { remote = { items: [] }; }
+      } else if (r.status === 401 || r.status === 403) {
+        throw new Error('令牌无效或已过期，请让对方重新发送链接');
+      } else {
+        throw new Error('读取失败 ' + r.status);
+      }
+      const merged = merge(data, remote);
+      data = merged;
+      localStorage.setItem(LS_DATA, JSON.stringify(data));
+      if (sha && ser(merged) === ser(remote)) { dirty = false; break; }
+      const body = { message: 'update by ' + cfg.n, content: b64enc(JSON.stringify(data, null, 1)) };
+      if (sha) body.sha = sha;
+      const w = await api(FILE, { method: 'PUT', body: JSON.stringify(body) });
+      if (w.ok) { dirty = false; break; }
+      if (w.status === 409 || w.status === 422) continue;
+      if (w.status === 401 || w.status === 403) throw new Error('令牌没有写入权限');
+      throw new Error('写入失败 ' + w.status);
+    }
+    setStatus('已同步 ' + new Date().toLocaleTimeString().slice(0, 5));
+  } catch (e) {
+    setStatus((e && e.message) || '同步失败，稍后重试', true);
+  }
+  syncing = false;
+  render();
+}
+
+function scheduleSync() {
+  dirty = true;
+  clearTimeout(timer);
+  timer = setTimeout(sync, 800);
+}
+
+function save() {
+  localStorage.setItem(LS_DATA, JSON.stringify(data));
+  render();
+  scheduleSync();
+}
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function render() {
+  const main = $('main');
+  main.textContent = '';
+  const items = data.items.filter((i) => !i.del);
+  const today = new Date().toISOString().slice(0, 10);
+  items.sort((a, b) => (a.done - b.done) || ((a.due || '9999') < (b.due || '9999') ? -1 : 1));
+  if (!items.length) {
+    const e = document.createElement('div');
+    e.className = 'empty';
+    e.textContent = '还没有待办';
+    main.appendChild(e);
+  }
+  const other = cfg.p;
+  for (const it of items) {
+    const card = document.createElement('div');
+    card.className = 'card' + (it.done ? ' done' : '');
+    const chk = document.createElement('button');
+    chk.className = 'chk';
+    chk.setAttribute('aria-label', '完成');
+    chk.onclick = () => { it.done = !it.done; it.u = Date.now(); save(); };
+    const body = document.createElement('div');
+    body.className = 'body';
+    const t = document.createElement('div');
+    t.className = 't';
+    t.textContent = it.text;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.appendChild(document.createTextNode('负责：' + it.owner + (it.due ? ' · 截止 ' + it.due : '') + ' · 添加者 ' + it.by));
+    if (!it.done && it.due && it.due < today) {
+      const o = document.createElement('span');
+      o.className = 'over';
+      o.textContent = ' · 已逾期';
+      meta.appendChild(o);
+    }
+    const acts = document.createElement('div');
+    acts.className = 'acts';
+    if (!it.done && it.owner !== cfg.n) {
+      const a = document.createElement('a');
+      a.textContent = '催一下';
+      const msg = '提醒一下：' + it.text + (it.due ? '（截止 ' + it.due + '）' : '');
+      a.href = 'sms:&body=' + encodeURIComponent(msg);
+      acts.appendChild(a);
+    }
+    const d = document.createElement('button');
+    d.className = 'del';
+    d.textContent = '删除';
+    d.onclick = () => { if (confirm('删除这条待办？')) { it.del = true; it.u = Date.now(); save(); } };
+    acts.appendChild(d);
+    body.append(t, meta, acts);
+    card.append(chk, body);
+    main.appendChild(card);
+  }
+  const tools = document.createElement('div');
+  tools.className = 'tools';
+  const b1 = document.createElement('button');
+  b1.textContent = '立即同步';
+  b1.onclick = sync;
+  const b2 = document.createElement('button');
+  b2.textContent = '复制备份';
+  b2.onclick = async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(data)); alert('已复制到剪贴板'); }
+    catch (e) { prompt('长按全选复制：', JSON.stringify(data)); }
+  };
+  tools.append(b1, b2);
+  main.appendChild(tools);
+}
+
+function init() {
+  loadCfg();
+  if (!cfg) { $('setup').hidden = false; $('status').textContent = '未配置'; return; }
+  $('f').hidden = false;
+  const sel = $('owner');
+  for (const n of [cfg.n, cfg.p, '共同']) {
+    if (!n) continue;
+    const o = document.createElement('option');
+    o.value = o.textContent = n;
+    sel.appendChild(o);
+  }
+  $('f').onsubmit = (e) => {
+    e.preventDefault();
+    const text = $('txt').value.trim();
+    if (!text) return;
+    const now = Date.now();
+    data.items.push({ id: uid(), text, owner: sel.value, due: $('due').value || '', done: false, del: false, by: cfg.n, c: now, u: now });
+    $('txt').value = '';
+    $('due').value = '';
+    save();
+  };
+  render();
+  sync();
+  window.addEventListener('online', sync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+init();
+</script>
+</body>
+</html>
