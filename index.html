@@ -56,7 +56,10 @@
 </form>
 <div id="setup" hidden>
   <h2>还没有配置</h2>
-  <p>请打开对方发给你的专属链接来完成配置。链接打开后会自动保存，不需要登录任何账号。</p>
+  <p>把对方发给你的专属链接整条复制，粘贴到下面，点"保存配置"。只需做一次，不需要登录任何账号。</p>
+  <textarea id="paste" rows="4" style="width:100%;font-size:14px;padding:8px;border:1px solid #ccc;border-radius:8px" placeholder="在这里粘贴专属链接"></textarea>
+  <button id="saveCfg" style="margin-top:10px;padding:10px 16px;font-size:16px;border:0;border-radius:8px;background:#0a84ff;color:#fff">保存配置</button>
+  <p id="saveMsg" style="color:#ff3b30"></p>
 </div>
 
 <script>
@@ -67,13 +70,20 @@ let data = { items: [] };
 let sha = null;
 let syncing = false, dirty = false, timer = null;
 
+function importCfg(s) {
+  const i = s.indexOf('#c=');
+  const code = (i >= 0 ? s.slice(i + 3) : s).trim();
+  try {
+    const c = JSON.parse(decodeURIComponent(escape(atob(code))));
+    if (c.t && c.r && c.n) { localStorage.setItem(LS_CFG, JSON.stringify(c)); return true; }
+  } catch (e) {}
+  return false;
+}
+
 function loadCfg() {
   const h = location.hash;
   if (h.startsWith('#c=')) {
-    try {
-      const c = JSON.parse(decodeURIComponent(escape(atob(h.slice(3)))));
-      if (c.t && c.r && c.n) localStorage.setItem(LS_CFG, JSON.stringify(c));
-    } catch (e) {}
+    importCfg(h);
     history.replaceState(null, '', location.pathname);
   }
   try { cfg = JSON.parse(localStorage.getItem(LS_CFG)); } catch (e) { cfg = null; }
@@ -229,7 +239,15 @@ function render() {
 
 function init() {
   loadCfg();
-  if (!cfg) { $('setup').hidden = false; $('status').textContent = '未配置'; return; }
+  if (!cfg) {
+    $('setup').hidden = false;
+    $('status').textContent = '未配置';
+    $('saveCfg').onclick = () => {
+      if (importCfg($('paste').value)) location.reload();
+      else $('saveMsg').textContent = '链接不完整或格式不对，请重新整条复制后再粘贴';
+    };
+    return;
+  }
   $('f').hidden = false;
   const sel = $('owner');
   for (const n of [cfg.n, cfg.p, '共同']) {
