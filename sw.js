@@ -1,4 +1,5 @@
-const CACHE = 'trip-v2';
+const CACHE = 'trip-v3';
+const KEEP = ['trip-guides-img'];
 const FILES = ['./', './index.html', './manifest.webmanifest', './bg.jpg'];
 
 self.addEventListener('install', (e) => {
@@ -8,7 +9,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && KEEP.indexOf(k) < 0).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
