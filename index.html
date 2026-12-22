@@ -446,8 +446,9 @@ function vPlan() {
   if (!list.length) h += '<div class="empty glass"><p>这一天还没有安排。</p></div>';
   list.forEach((p) => {
     const q = encodeURIComponent(p.place || p.text);
+    const href = p.ll && p.ll.length === 2 ? mapUrl(p.ll, p.text) : 'https://maps.apple.com/?q=' + q;
     h += '<div class="item glass slot" data-act="editPlan" data-id="' + p.id + '"><span class="tm mono">' + esc(p.time || '—') + '</span><span class="t">' + esc(p.text) + '</span>' +
-      '<a class="go" href="https://maps.apple.com/?q=' + q + '" aria-label="导航：' + esc(p.text) + '"><svg class="ic"><use href="#i-nav"/></svg></a></div>';
+      '<a class="go" href="' + esc(href) + '" aria-label="导航：' + esc(p.text) + '"><svg class="ic"><use href="#i-nav"/></svg></a></div>';
   });
   h += '<button class="btn ghost full" data-act="newPlan"><svg class="ic"><use href="#i-plus"/></svg>添加安排</button></div>';
   return h;
@@ -804,6 +805,8 @@ function hydrateImgs() {
 }
 
 const gById = (id) => (guides ? guides.cards.find((c) => c.id === id) : null);
+// 带经纬度直接定位：只按文字搜索时，地图会在手机当前位置附近找同名地点，找不到日本的店
+const mapUrl = (ll, label) => 'https://maps.apple.com/?ll=' + ll[0] + ',' + ll[1] + '&z=16&q=' + encodeURIComponent(label || '');
 const gPool = () => (guides ? guides.cards : []).filter((c) => !gScope || c.inScope);
 const gKey = (c) => (gScope ? c.area : c.prefName + ' · ' + c.area);
 const plannedOf = (gid) => live('plan').filter((p) => p.g === gid).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -869,7 +872,7 @@ function cardSheet(id) {
   const rows = (k, arr) => (arr && arr.length ? '<div><dt>' + k + '</dt>' + arr.map((v) => '<dd>' + esc(v) + '</dd>').join('') + '</div>' : '');
   const bullets = (t, arr) => (arr && arr.length ? '<div class="hl"><h4>' + t + '</h4><ul>' + arr.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul></div>' : '');
   let links = '<button class="btn" data-act="gplan" data-id="' + esc(c.id) + '"><svg class="ic"><use href="#i-plus"/></svg>' + (pl.length ? '再加一天' : '加入行程') + '</button>' +
-    '<a class="btn" href="https://maps.apple.com/?q=' + encodeURIComponent(c.map) + '"><svg class="ic"><use href="#i-nav"/></svg>在苹果地图打开</a>';
+    (c.ll ? '<a class="btn" href="' + esc(mapUrl(c.ll, c.jp || c.title)) + '"><svg class="ic"><use href="#i-nav"/></svg>在苹果地图打开</a>' : '');
   if (c.site) links += '<a class="btn ghost" href="' + esc(c.site) + '" rel="noopener">访问网站</a>';
   c.posts.slice(0, 2).forEach((u, i) => { links += '<a class="btn ghost" href="' + esc(u) + '" rel="noopener">收藏的帖子' + (c.posts.length > 1 ? ' ' + (i + 1) : '') + '</a>'; });
   const facts = row('地址', c.address) + rows('怎么去', c.access) + row('营业时间', c.hours) + row('门票', c.price);
@@ -889,6 +892,7 @@ function cardSheet(id) {
 function addToPlan(c, date, time) {
   const n = Date.now();
   const it = { id: uid(), k: 'plan', text: c.title, time: time || '', date, place: c.map, g: c.id, del: false, by: cfg.n, c: n, u: n };
+  if (c.ll) it.ll = c.ll;
   data.items.push(it);
   selDay = date;
   save();
