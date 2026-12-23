@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="旅行">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#DCE9F6">
-<meta name="description" content="两人共用的旅行规划：行程、待办、花费、灵感。">
+<meta name="description" content="两人共用的旅行规划：行程、待办、花费、攻略。">
 <link rel="manifest" href="manifest.webmanifest">
 <title>旅行</title>
 <style>
@@ -116,7 +116,7 @@ html:not([data-tab="home"]) #bg1{display:none}
 .day.add small{font-size:10px;white-space:nowrap}
 .slot{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:center}
 .slot .tm{font-size:13px;color:var(--mute)}
-.slot .go{display:grid;place-items:center;width:44px;height:44px;margin:-8px -14px -8px 0;color:var(--accent)}
+.slot .go{display:grid;place-items:center;width:44px;height:44px;padding:0;margin:-8px -14px -8px 0;color:var(--accent)}
 
 .settle{padding:20px;border-radius:20px;display:grid;gap:6px;justify-items:start}
 .settle .big{font-family:var(--mono);font-size:48px;line-height:1.05;color:var(--accent)}
@@ -131,13 +131,8 @@ html:not([data-tab="home"]) #bg1{display:none}
 .who{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(29,95,166,.14);color:var(--accent);font-size:13px;font-weight:600}
 .amt{font-family:var(--mono);font-size:16px}
 
-.paste{display:grid;gap:10px}
 .ta{width:100%;min-height:96px;padding:14px 16px;border-radius:16px;resize:none;font-size:16px;line-height:1.45}
 .ta::placeholder{color:var(--mute)}
-.tag{flex:none;padding:0 10px;border-radius:999px;font-size:12px;line-height:24px;border:1px solid rgba(20,37,58,.28)}
-.tag.in{background:var(--accent);border-color:var(--accent);color:#fff}
-.tag.dim{color:var(--mute);border-color:rgba(68,88,110,.35)}
-.item.drop .t{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1px}
 
 .dockwrap{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10;pointer-events:none}
 .dock:empty{display:none}
@@ -147,12 +142,14 @@ html:not([data-tab="home"]) #bg1{display:none}
 .dock button.home{color:#fff;background:var(--accent);border-radius:22px;margin:-14px 6px 0;min-height:70px;box-shadow:0 6px 16px rgba(29,95,166,.38)}
 .dock button.home .ic{width:30px;height:30px}
 
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:20;width:min(calc(100% - 40px),440px);display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 18px;border-radius:26px;background:rgba(255,255,255,.78);border:1px solid #fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:15px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:35;width:min(calc(100% - 40px),440px);display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 18px;border-radius:26px;background:rgba(255,255,255,.78);border:1px solid #fff;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);font-size:15px}
 #toast button{min-height:44px;padding:0 4px;color:var(--accent);font-weight:600}
 
 #layer{position:fixed;inset:0;z-index:30}
 #layer .scrim{position:absolute;inset:0;background:rgba(233,242,252,.3)}
-#sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,480px);max-height:88dvh;overflow-y:auto;padding:10px 20px calc(24px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);border-bottom:0;backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);display:grid;gap:14px}
+#sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,480px);max-height:88dvh;overflow:hidden;padding:10px 20px 0;border-radius:28px 28px 0 0;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);border-bottom:0;backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);display:flex;flex-direction:column;transition:transform .25s ease}
+.shead{flex:none;display:grid;gap:14px;padding-bottom:14px;touch-action:none}
+.sbody{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:14px;align-content:start;margin:0 -20px;padding:0 20px calc(24px + env(safe-area-inset-bottom,0px))}
 .grab{justify-self:center;width:40px;height:5px;border-radius:3px;background:rgba(20,37,58,.25)}
 #sheet h3{margin:0;font-size:20px;font-weight:700}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
@@ -179,7 +176,6 @@ html:not([data-tab="home"]) #bg1{display:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:rgba(20,37,58,.09)}
 .seg button{min-height:36px;border-radius:9px;font-size:14px;color:var(--mute)}
 .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,37,58,.18)}
-.segwrap{display:grid;gap:10px;margin-bottom:14px}
 .grp{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 0;font-size:13px;color:var(--mute)}
 .grp b{font-size:15px;font-weight:600;color:var(--ink)}
 .grow{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.62);content-visibility:auto;contain-intrinsic-size:auto 68px}
@@ -210,6 +206,8 @@ html:not([data-tab="home"]) #bg1{display:none}
 .kv div{display:grid;gap:2px}
 .kv dt{font-size:12px;color:var(--mute)}
 .kv dd{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.copy{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:0;text-align:left;line-height:1.5}
+.copy .ic{flex:none;width:20px;height:20px;color:var(--accent)}
 .lead{margin:0;font-size:16px;line-height:1.6}
 .warn{margin:0;padding:10px 12px;border-radius:12px;background:rgba(179,18,58,.08);border:1px solid rgba(179,18,58,.25);color:#7d1030;font-size:14px;line-height:1.55}
 .layer-help{margin:0;font-size:13px;color:var(--mute);line-height:1.5}
@@ -237,6 +235,7 @@ html:not([data-tab="home"]) #bg1{display:none}
   <symbol id="i-nav" viewBox="0 0 24 24"><path d="m4 11 16-7-7 16-2.2-6.8z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v5M12 16.2v.01"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></symbol>
 </svg>
@@ -264,7 +263,7 @@ let cfg = null;
 let data = { items: [] };
 let sha = null;
 let syncing = false, dirty = false, timer = null;
-let tab = 'home', selDay = '', todoFilter = '全部', ideaFilter = '全部', ideaDraft = '';
+let tab = 'home', selDay = '', todoFilter = '全部';
 let sheet = null, toastTimer = null;
 let status = { t: '尚未同步', err: false, off: false };
 
@@ -445,10 +444,11 @@ function vPlan() {
   h += '<button class="day glass add" data-act="addDay" aria-label="加一天"><small>加一天</small><b>+</b></button></div>';
   if (!list.length) h += '<div class="empty glass"><p>这一天还没有安排。</p></div>';
   list.forEach((p) => {
-    const q = encodeURIComponent(p.place || p.text);
-    const href = p.ll && p.ll.length === 2 ? mapUrl(p.ll, p.text) : 'https://maps.apple.com/?q=' + q;
-    h += '<div class="item glass slot" data-act="editPlan" data-id="' + p.id + '"><span class="tm mono">' + esc(p.time || '—') + '</span><span class="t">' + esc(p.text) + '</span>' +
-      '<a class="go" href="' + esc(href) + '" aria-label="导航：' + esc(p.text) + '"><svg class="ic"><use href="#i-nav"/></svg></a></div>';
+    const c = p.g ? gById(p.g) : null, icon = '<svg class="ic"><use href="#i-nav"/></svg>', label = '导航：' + esc(p.text);
+    const nav = c && !c.poi && c.address
+      ? '<button class="go" data-act="gmap" data-id="' + esc(c.id) + '" aria-label="' + label + '（复制地址并打开地图）">' + icon + '</button>'
+      : '<a class="go" href="' + esc((c && c.poi) || 'https://maps.apple.com/?q=' + encodeURIComponent(p.place || p.text)) + '" aria-label="' + label + '">' + icon + '</a>';
+    h += '<div class="item glass slot" data-act="editPlan" data-id="' + p.id + '"><span class="tm mono">' + esc(p.time || '—') + '</span><span class="t">' + esc(p.text) + '</span>' + nav + '</div>';
   });
   h += '<button class="btn ghost full" data-act="newPlan"><svg class="ic"><use href="#i-plus"/></svg>添加安排</button></div>';
   return h;
@@ -510,24 +510,6 @@ function vCost() {
   return h;
 }
 
-const IDEA_ST = ['待核实', '已核实', '已排入', '备选', '放弃'];
-function vIdea() {
-  let list = live('idea').sort((a, b) => a.c - b.c);
-  if (ideaFilter !== '全部') list = list.filter((i) => i.status === ideaFilter);
-  let h = '<div class="view"><div class="h"><h2>灵感</h2><span>' + live('idea').length + ' 个地点</span></div>' +
-    '<div class="paste"><textarea id="ideaTa" class="ta glass" aria-label="粘贴地点" placeholder="粘贴地点文字，一行一个">' + esc(ideaDraft) + '</textarea>' +
-    '<button class="btn" style="justify-self:start" data-act="addIdeas">加入候选</button></div>' +
-    '<div class="pills" role="group" aria-label="按状态筛选">';
-  ['全部'].concat(IDEA_ST).forEach((f) => { h += '<button data-act="fidea" data-v="' + f + '" aria-pressed="' + (f === ideaFilter) + '">' + f + '</button>'; });
-  h += '</div>';
-  if (!list.length) h += '<div class="empty glass"><p>' + (ideaFilter === '全部' ? '还没有候选地点。把手机 AI 提取的地点文字粘贴到上面。' : '没有“' + ideaFilter + '”的地点。') + '</p></div>';
-  list.forEach((i) => {
-    const cls = i.status === '已排入' ? ' in' : (i.status === '备选' || i.status === '放弃') ? ' dim' : '';
-    h += swipeRow(i, '<div class="item glass' + (i.status === '放弃' ? ' drop' : '') + '" data-act="editIdea" data-id="' + i.id + '"><span class="t">' + esc(i.text) + '</span><span class="tag' + cls + '">' + esc(i.status) + '</span></div>');
-  });
-  return h + '</div>';
-}
-
 const TABS = [['plan', '行程', 'i-trip'], ['todo', '待办', 'i-todo'], ['home', '首页', 'i-home'], ['cost', '花费', 'i-cost'], ['idea', '攻略', 'i-idea']];
 function render() {
   if (!cfg) return;
@@ -560,10 +542,11 @@ function fieldHtml(f) {
 }
 function openSheet(s) {
   sheet = s;
-  $('sheet').innerHTML = '<div class="grab"></div><h3>' + esc(s.title) + '</h3>' +
+  $('sheet').style.transform = '';
+  $('sheet').innerHTML = '<div class="shead"><div class="grab"></div><h3>' + esc(s.title) + '</h3>' + (s.head || '') + '</div><div class="sbody">' +
     (s.body || '<div class="grid">' + s.fields.map(fieldHtml).join('') + '</div><div class="err" id="sheetErr" role="alert"></div>') +
     '<div class="acts">' + (s.noSave ? '<button class="btn" data-act="sheetCancel">' + (s.doneText || '完成') + '</button>' : '<button class="btn" data-act="sheetSave">保存</button><button class="lnk" data-act="sheetCancel">取消</button>') +
-    (s.onDelete ? '<button class="lnk del" data-act="sheetDel">删除</button>' : '') + '</div>';
+    (s.onDelete ? '<button class="lnk del" data-act="sheetDel">删除</button>' : '') + '</div></div>';
   $('layer').hidden = false;
   document.body.style.overflow = 'hidden';
 }
@@ -646,24 +629,6 @@ function editCost(id, pre) {
     onDelete: it ? () => removeItem(it) : null,
   });
 }
-function editIdea(id) {
-  const it = find(id);
-  openSheet({
-    title: '编辑地点',
-    fields: [
-      { key: 'text', label: '名称', value: it.text },
-      { key: 'status', label: '状态', type: 'select', value: it.status, options: IDEA_ST.map((s) => ({ v: s, t: s })) },
-      { key: 'note', label: '备注', value: it.note || '', ph: '例如：冬季是否开放' },
-    ],
-    onSave: (v) => {
-      const text = v.text.trim();
-      if (!text) return '请填写名称';
-      Object.assign(it, { text, status: v.status, note: v.note.trim() }); it.u = Date.now();
-      save();
-    },
-    onDelete: () => removeItem(it),
-  });
-}
 function editTrip() {
   const T = trip();
   openSheet({
@@ -725,20 +690,11 @@ async function nudgeShare() {
   if (navigator.share) { try { await navigator.share({ text: nudgeMsg }); } catch (e) {} }
   else { copyText(nudgeMsg); showToast('已复制，去聊天里粘贴发送'); }
 }
-function addIdeas() {
-  const ta = $('ideaTa');
-  const lines = ta.value.split(/\n+/).map((s) => s.replace(/^\s*(?:[-*•·]|\d+[.、)）]|[（(]\d+[)）])\s*/, '').trim()).filter(Boolean);
-  if (!lines.length) return;
-  const n = Date.now();
-  lines.forEach((text, i) => data.items.push({ id: uid(), k: 'idea', text, status: '待核实', note: '', del: false, by: cfg.n, c: n + i, u: n + i }));
-  ideaDraft = '';
-  save();
-}
 
 /* ---------- 攻略：数据、缓存、页面 ---------- */
 const LS_GUIDES = 'trip.guides', IMG_CACHE = 'trip-guides-img', LS_BADGE = 'trip.badge';
 let guides = null, guidesState = 'loading';
-let guideSeg = 'lib', gScope = true, gType = '全部', gQ = '', gRegion = null;
+let gScope = true, gType = '全部', gQ = '', gRegion = null;
 const GLAYER = {
   已核对: ['已核对', 'deep', '地址、交通、营业时间和价格都对照过原始资料。'],
   地点已核对: ['地点已核对', 'in', '确认这个地点存在。营业时间、价格还没有逐项核对，出发前再确认。'],
@@ -749,7 +705,7 @@ function apiGet(path, headers) {
   const h = Object.assign({ Authorization: 'Bearer ' + cfg.t, Accept: 'application/vnd.github+json' }, headers);
   return fetch('https://api.github.com/repos/' + cfg.r + '/contents/' + path, { cache: 'no-store', headers: h });
 }
-function refreshGuides() { if (tab === 'idea' && guideSeg === 'lib' && !sheet && !typing()) render(); }
+function refreshGuides() { if (tab === 'idea' && !sheet && !typing()) render(); }
 async function loadGuides() {
   if (!cfg) return;
   let saved = null;
@@ -805,8 +761,12 @@ function hydrateImgs() {
 }
 
 const gById = (id) => (guides ? guides.cards.find((c) => c.id === id) : null);
-// 带经纬度直接定位：只按文字搜索时，地图会在手机当前位置附近找同名地点，找不到日本的店
-const mapUrl = (ll, label) => 'https://maps.apple.com/?ll=' + ll[0] + ',' + ll[1] + '&z=16&q=' + encodeURIComponent(label || '');
+// 复制给地图搜索用：去掉括号里的说明和“青森：”这类前缀，多个地址时优先北海道那个
+function copyAddress(c) {
+  const parts = c.address.replace(/（[^（）]*）/g, '').split('；');
+  copyText((parts.find((p) => p.indexOf('北海道') >= 0) || parts[0]).replace(/^[^：]*：/, '').trim());
+  showToast('已复制地址');
+}
 const gPool = () => (guides ? guides.cards : []).filter((c) => !gScope || c.inScope);
 const gKey = (c) => (gScope ? c.area : c.prefName + ' · ' + c.area);
 const plannedOf = (gid) => live('plan').filter((p) => p.g === gid).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -854,12 +814,10 @@ function vGuideRegion() {
   return h + '</div>' + (gVisible().map(gRow).join('') || '<div class="empty glass"><p>没有符合的地点。</p></div>') + '</div>';
 }
 function vIdeaTab() {
-  if (guideSeg === 'lib' && gRegion && guides) return vGuideRegion();
-  const seg = '<div class="segwrap"><div class="seg" role="group" aria-label="攻略或灵感"><button data-act="gseg" data-v="lib" aria-pressed="' + (guideSeg === 'lib') + '">攻略库</button><button data-act="gseg" data-v="mine" aria-pressed="' + (guideSeg === 'mine') + '">我的灵感</button></div></div>';
-  if (guideSeg === 'mine') return '<div class="view">' + seg + '</div>' + vIdea();
-  if (!guides) return '<div class="view">' + seg + '<div class="empty glass"><p>' + (guidesState === 'loading' ? '正在读取攻略…' : '攻略还没有同步到这台手机，联网打开一次就好。') + '</p></div></div>';
+  if (gRegion && guides) return vGuideRegion();
+  if (!guides) return '<div class="view"><div class="empty glass"><p>' + (guidesState === 'loading' ? '正在读取攻略…' : '攻略还没有同步到这台手机，联网打开一次就好。') + '</p></div></div>';
   const nScope = guides.cards.filter((c) => c.inScope).length;
-  return '<div class="view">' + seg + '<div class="h"><h2>攻略</h2><span>' + gPool().length + ' 处</span></div>' +
+  return '<div class="view"><div class="h"><h2>攻略</h2><span>' + gPool().length + ' 处</span></div>' +
     '<div class="seg" role="group" aria-label="范围"><button data-act="gscope" data-v="1" aria-pressed="' + gScope + '">本次行程 ' + nScope + '</button><button data-act="gscope" data-v="0" aria-pressed="' + !gScope + '">全日本 ' + guides.cards.length + '</button></div>' +
     '<input id="gq" class="inp glass" type="search" placeholder="搜地点名称、区域" aria-label="搜索攻略" value="' + esc(gQ) + '">' +
     '<div id="gbody" class="view">' + gBody() + '</div></div>';
@@ -871,16 +829,19 @@ function cardSheet(id) {
   const row = (k, v) => (v ? '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>' : '');
   const rows = (k, arr) => (arr && arr.length ? '<div><dt>' + k + '</dt>' + arr.map((v) => '<dd>' + esc(v) + '</dd>').join('') + '</div>' : '');
   const bullets = (t, arr) => (arr && arr.length ? '<div class="hl"><h4>' + t + '</h4><ul>' + arr.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul></div>' : '');
-  let links = '<button class="btn" data-act="gplan" data-id="' + esc(c.id) + '"><svg class="ic"><use href="#i-plus"/></svg>' + (pl.length ? '再加一天' : '加入行程') + '</button>' +
-    (c.ll ? '<a class="btn" href="' + esc(mapUrl(c.ll, c.jp || c.title)) + '"><svg class="ic"><use href="#i-nav"/></svg>在苹果地图打开</a>' : '');
+  const icon = '<svg class="ic"><use href="#i-nav"/></svg>';
+  const mapBtn = c.poi ? '<a class="btn" href="' + esc(c.poi) + '">' + icon + '在苹果地图打开</a>'
+    : c.address ? '<button class="btn" data-act="gmap" data-id="' + esc(c.id) + '">' + icon + '复制地址并打开地图</button>' : '';
+  let links = '<button class="btn" data-act="gplan" data-id="' + esc(c.id) + '"><svg class="ic"><use href="#i-plus"/></svg>' + (pl.length ? '再加一天' : '加入行程') + '</button>' + mapBtn;
   if (c.site) links += '<a class="btn ghost" href="' + esc(c.site) + '" rel="noopener">访问网站</a>';
   c.posts.slice(0, 2).forEach((u, i) => { links += '<a class="btn ghost" href="' + esc(u) + '" rel="noopener">收藏的帖子' + (c.posts.length > 1 ? ' ' + (i + 1) : '') + '</a>'; });
-  const facts = row('地址', c.address) + rows('怎么去', c.access) + row('营业时间', c.hours) + row('门票', c.price);
+  const address = c.address ? '<div><dt>地址</dt><dd><button class="copy" data-act="gcopy" data-id="' + esc(c.id) + '" aria-label="复制地址：' + esc(c.address) + '"><span>' + esc(c.address) + '</span><svg class="ic"><use href="#i-copy"/></svg></button></dd></div>' : '';
+  const facts = address + rows('怎么去', c.access) + row('营业时间', c.hours) + row('门票', c.price);
   const foot = c.ready ? (c.asof ? '资料核对于 ' + c.asof + '。营业时间和价格会变，出发前再看一眼。' : '这张卡没有可核对的地址和时间，出发前自己再确认。') : '资料还在整理中，出发前自己再确认。';
   openSheet({
     title: c.title, noSave: true,
-    body: (c.img ? '<div class="hero" data-img="' + esc(c.img) + '"></div>' : '') +
-      '<div class="chips"><span class="chip ' + L[1] + '">' + L[0] + '</span><span class="chip no">' + esc(c.type) + '</span><span class="chip no">' + esc(c.area) + '</span>' +
+    head: c.img ? '<div class="hero" data-img="' + esc(c.img) + '"></div>' : '',
+    body: '<div class="chips"><span class="chip ' + L[1] + '">' + L[0] + '</span><span class="chip no">' + esc(c.type) + '</span><span class="chip no">' + esc(c.area) + '</span>' +
       pl.map((p) => '<span class="chip in">已排入 ' + md(p.date) + '</span>').join('') + '</div>' +
       (c.intro ? '<p class="lead">' + esc(c.intro) + '</p>' : '') + (c.ready ? '' : '<p class="pending">介绍和看点还在整理中。</p>') +
       bullets('看点', c.highlights) + (c.warn ? '<p class="warn">' + esc(c.warn) + '</p>' : '') +
@@ -892,7 +853,6 @@ function cardSheet(id) {
 function addToPlan(c, date, time) {
   const n = Date.now();
   const it = { id: uid(), k: 'plan', text: c.title, time: time || '', date, place: c.map, g: c.id, del: false, by: cfg.n, c: n, u: n };
-  if (c.ll) it.ll = c.ll;
   data.items.push(it);
   selDay = date;
   save();
@@ -1030,6 +990,50 @@ document.addEventListener('click', (e) => {
   if (row && swOpen === row) { e.stopPropagation(); e.preventDefault(); swClose(row); }
 }, true);
 
+/* ---------- 下拉关闭面板、右滑返回上一级 ---------- */
+let pull = null;
+document.addEventListener('touchstart', (e) => {
+  pull = null;
+  if (e.touches.length !== 1 || e.target.closest('input,select,textarea,.pills')) return;
+  const inSheet = !!e.target.closest('#sheet');
+  if (inSheet) {
+    const body = e.target.closest('.sbody');
+    if (body && body.scrollTop > 0) return;
+  } else if (!$('layer').hidden || !$('main').querySelector('[data-act="gback"]')) return;
+  const t = e.touches[0];
+  pull = { down: inSheet, el: $(inSheet ? 'sheet' : 'main'), x: t.clientX, y: t.clientY, d: 0, v: 0, t: e.timeStamp, locked: false };
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
+  if (!pull) return;
+  const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
+  const along = pull.down ? dy : dx, across = Math.abs(pull.down ? dx : dy);
+  if (!pull.locked) {
+    if (along < -4 || (across > 8 && across >= along)) { pull = null; return; }
+    if (along <= 0 || along < across) return;
+    // 第一下就要拦住原生滚动，否则 iOS 之后不再允许取消
+    if (e.cancelable) e.preventDefault();
+    if (along <= 8) return;
+    pull.locked = true;
+    pull.el.style.transition = 'none';
+  } else if (e.cancelable) e.preventDefault();
+  const d = Math.max(0, along), dt = e.timeStamp - pull.t;
+  if (dt > 0) pull.v = (d - pull.d) / dt;
+  pull.d = d; pull.t = e.timeStamp;
+  pull.el.style.transform = pull.down ? 'translate(-50%,' + d + 'px)' : 'translateX(' + d + 'px)';
+}, { passive: false });
+function pullEnd(cancelled) {
+  if (!pull) return;
+  const p = pull; pull = null;
+  if (!p.locked) return;
+  p.el.style.transition = '';
+  p.el.style.transform = '';
+  if (cancelled || !(p.d > (p.down ? 110 : 80) || (p.v > 0.5 && p.d > 30))) return;
+  if (p.down) closeSheet();
+  else $('main').querySelector('[data-act="gback"]').click();
+}
+document.addEventListener('touchend', () => pullEnd(false));
+document.addEventListener('touchcancel', () => pullEnd(true));
+
 /* ---------- 事件 ---------- */
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-act]');
@@ -1063,18 +1067,16 @@ document.addEventListener('click', (e) => {
       editCost(null, { text: '结算', amt, cur: 'CNY', payer, split: to });
       break;
     }
-    case 'addIdeas': addIdeas(); break;
-    case 'gseg': guideSeg = a.dataset.v; gRegion = null; render(); break;
     case 'gscope': gScope = a.dataset.v === '1'; gType = '全部'; gRegion = null; render(); break;
     case 'gregion': gRegion = a.dataset.v; gType = '全部'; window.scrollTo(0, 0); render(); break;
     case 'gback': gRegion = null; gType = '全部'; window.scrollTo(0, 0); render(); break;
     case 'gtype': gType = a.dataset.v; render(); break;
     case 'gcard': cardSheet(id); break;
     case 'gplan': closeSheet(); planSheet(id); break;
+    case 'gcopy': { const c = gById(id); if (c) copyAddress(c); break; }
+    case 'gmap': { const c = gById(id); if (c) { copyAddress(c); location.href = 'maps://'; } break; }
     case 'overdueGo': closeSheet(); go('todo'); break;
     case 'badgeToggle': badgeToggle(); break;
-    case 'fidea': ideaFilter = a.dataset.v; render(); break;
-    case 'editIdea': editIdea(id); break;
     case 'toastAct': { const el = $('toast'); el.hidden = true; if (el._act) el._act(); break; }
     case 'sheetSave': sheetSave(); break;
     case 'sheetCancel': closeSheet(); break;
@@ -1089,7 +1091,6 @@ document.addEventListener('change', (e) => {
   }
 });
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'ideaTa') ideaDraft = e.target.value;
   if (e.target.id === 'gq') { gQ = e.target.value.trim().toLowerCase(); renderGBody(); }
 });
 document.addEventListener('keydown', (e) => {
